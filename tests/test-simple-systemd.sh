@@ -10,7 +10,7 @@ monitor_timer="$ROOT/ops/systemd/rpi5-monitor.timer"
 for unit in "$update_service" "$monitor_service"; do
     grep -Fxq 'Type=oneshot' "$unit"
 done
-grep -Fxq 'OnSuccess=rpi5-maintenance-notify@success-%N.service' "$update_service"
+! grep -Eq '^OnSuccess=' "$update_service"
 grep -Fxq 'OnFailure=rpi5-maintenance-notify@failure-%N.service' "$update_service"
 grep -Fxq 'OnFailure=rpi5-maintenance-notify@failure-%N.service' "$monitor_service"
 grep -Fxq 'OnCalendar=Sun *-*-* 02:20:00' "$update_timer"

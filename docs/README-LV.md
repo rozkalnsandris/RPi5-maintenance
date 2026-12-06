@@ -29,7 +29,8 @@ Neveiksmes un ikdienas monitora paziņojumi paliek iepriekšējā formātā.
 
 CV, publisko URL un Hermes veselība netiek pārbaudīta šajā vienkāršajā
 apkopes modelī; to veiksmīgumu Telegram atskaite neapgalvo. Hermes paliek
-manuāls; rclone pārvalda APT. Sākuma paziņojuma piegāde neaptur apkopes
-posmus, ja Telegram nav pieejams. Atskaite neatgriež veco doctor vai
+manuāls; rclone pārvalda APT. Sākuma paziņojums ir asinhrons; veiksmes atskaites nosūtīšana
+pabeidzas pirms reboot pieprasījuma. Ja Telegram nav pieejams,
+kļūme tiek ierakstīta žurnālā bez retry un nemaina reboot politiku. Atskaite neatgriež veco doctor vai
 post-reboot automatizācijas shēmu. Mainot RPi5 instalētos skriptus
 un scheduled behavior, nepieciešama atsevišķa LIVE autorizācija.
