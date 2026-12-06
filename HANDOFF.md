@@ -1,5 +1,23 @@
 # Current handoff
 
+## Current work — 2026-12-06 weekly Telegram report
+
+Read-only production evidence: the scheduled run completed successfully at
+02:22:19 CET, wrote the sanitized report, requested reboot and triggered
+OnSuccess. The notifier was immediately terminated by SIGTERM during
+shutdown. The live updater and notifier matched source on main
+`37486bf73d7ff94b3bc6368fca97056a8a171ad4`; reboot-required was absent
+at the subsequent check. No host change or manual run was performed.
+
+The scoped source fix sends the exact-invocation report synchronously via
+the existing credential-isolated oneshot before requesting reboot,
+removes the duplicate OnSuccess trigger, keeps OnFailure and existing
+maintenance/reboot policy unchanged, and adds offline regression tests.
+Telegram failure is logged without retry; report is pre-reboot evidence,
+not a claim of post-reboot health. Review/merge and separate LIVE gate
+remain required; this source change is not deployed. The older #23
+application-owned alert work remains separate.
+
 ## Canonical ownership
 
 GitHub is canonical for repository source, policies, PRs, CI and continuity.
