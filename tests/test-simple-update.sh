@@ -145,46 +145,10 @@ eval "$report_fn"
     [[ "$calls" -eq 2 && "$last_log" == 'WARN: weekly Telegram notification failed; no retry' ]]
 )
 # Ensure monitor, report, blocking notification and reboot remain ordered.
-monitor_line="$(grep -n '^"\$MONITOR_BIN"
-grep -Fq 'MONITOR_INVOCATION_ID' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq '/run/rpi5-maintenance-reports/' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq 'stat -c' "$ROOT/ops/bin/rpi5-maintenance-notify"
-! grep -Fqi 'hermes' "$FILE"
-! grep -Fq 'CV_COMPOSE' "$FILE"
-! grep -Fq 'docker system prune' "$FILE"
-
-printf '%s\n' 'simple update contract PASS'
- "$FILE" | cut -d: -f1)"
-report_line="$(grep -n '^write_weekly_report
-grep -Fq 'MONITOR_INVOCATION_ID' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq '/run/rpi5-maintenance-reports/' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq 'stat -c' "$ROOT/ops/bin/rpi5-maintenance-notify"
-! grep -Fqi 'hermes' "$FILE"
-! grep -Fq 'CV_COMPOSE' "$FILE"
-! grep -Fq 'docker system prune' "$FILE"
-
-printf '%s\n' 'simple update contract PASS'
- "$FILE" | cut -d: -f1)"
-notify_line="$(grep -n '^send_weekly_report
-grep -Fq 'MONITOR_INVOCATION_ID' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq '/run/rpi5-maintenance-reports/' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq 'stat -c' "$ROOT/ops/bin/rpi5-maintenance-notify"
-! grep -Fqi 'hermes' "$FILE"
-! grep -Fq 'CV_COMPOSE' "$FILE"
-! grep -Fq 'docker system prune' "$FILE"
-
-printf '%s\n' 'simple update contract PASS'
- "$FILE" | cut -d: -f1)"
-reboot_line="$(grep -n '^[[:space:]]*systemctl reboot
-grep -Fq 'MONITOR_INVOCATION_ID' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq '/run/rpi5-maintenance-reports/' "$ROOT/ops/bin/rpi5-maintenance-notify"
-grep -Fq 'stat -c' "$ROOT/ops/bin/rpi5-maintenance-notify"
-! grep -Fqi 'hermes' "$FILE"
-! grep -Fq 'CV_COMPOSE' "$FILE"
-! grep -Fq 'docker system prune' "$FILE"
-
-printf '%s\n' 'simple update contract PASS'
- "$FILE" | cut -d: -f1)"
+monitor_line="$(grep -nFx '"$MONITOR_BIN"' "$FILE" | cut -d: -f1)"
+report_line="$(grep -nFx 'write_weekly_report' "$FILE" | cut -d: -f1)"
+notify_line="$(grep -nFx 'send_weekly_report' "$FILE" | cut -d: -f1)"
+reboot_line="$(grep -nE '^[[:space:]]*systemctl reboot$' "$FILE" | cut -d: -f1)"
 (( monitor_line < report_line && report_line < notify_line && notify_line < reboot_line ))
 # Test exact report selection with a temporary synthetic report and no network.
 (
