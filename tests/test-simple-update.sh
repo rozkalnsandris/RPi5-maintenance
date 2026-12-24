@@ -123,7 +123,56 @@ grep -Fq 'compose_images_snapshot' "$FILE"
 grep -Fq 'write_weekly_report' "$FILE"
 grep -Fq 'journalctl "_SYSTEMD_INVOCATION_ID=$run_id"' "$FILE"
 grep -Fq 'rpi5-maintenance-notify@start-rpi5-update.service.service' "$FILE"
-grep -Fq 'OnSuccess=rpi5-maintenance-notify@success-%N.service' "$ROOT/ops/systemd/rpi5-update.service"
+! grep -Eq '^OnSuccess=' "$ROOT/ops/systemd/rpi5-update.service"
+# Exercise the real synchronous call with a mock, both success and failure.
+report_fn="$(sed -n '/^send_weekly_report() {/,/^}/p' "$FILE")"
+[[ -n "$report_fn" ]]
+eval "$report_fn"
+(
+    INVOCATION_ID=0123456789abcdef0123456789abcdef
+    calls=0
+    outcome=0
+    log() { last_log="$*"; }
+    systemctl() {
+        [[ "$#" -eq 2 && "$1" == start && "$2" == "rpi5-maintenance-notify@weekly-report-${INVOCATION_ID}.service" ]] || return 99
+        calls=$((calls + 1))
+        return "$outcome"
+    }
+    send_weekly_report
+    [[ "$calls" -eq 1 && "$last_log" == 'Weekly Telegram notification completed' ]]
+    outcome=1
+    send_weekly_report
+    [[ "$calls" -eq 2 && "$last_log" == 'WARN: weekly Telegram notification failed; no retry' ]]
+)
+# Ensure monitor, report, blocking notification and reboot remain ordered.
+monitor_line="$(grep -nFx '"$MONITOR_BIN"' "$FILE" | cut -d: -f1)"
+report_line="$(grep -nFx 'write_weekly_report' "$FILE" | cut -d: -f1)"
+notify_line="$(grep -nFx 'send_weekly_report' "$FILE" | cut -d: -f1)"
+reboot_line="$(grep -nE '^[[:space:]]*systemctl reboot$' "$FILE" | cut -d: -f1)"
+(( monitor_line < report_line && report_line < notify_line && notify_line < reboot_line ))
+# Test exact report selection with a temporary synthetic report and no network.
+(
+    fixture="$(mktemp -d)"
+    trap 'rm -rf -- "$fixture"' EXIT
+    id=0123456789abcdef0123456789abcdef
+    printf '%s\n' 'SYNTHETIC EXACT REPORT' >"$fixture/$id.txt"
+    chmod 0644 "$fixture/$id.txt"
+    # Source the notifier in child shells, mock only the root ownership
+    # check and Telegram helper; no privileged or network operations.
+    notifier="$(sed "s|/run/rpi5-maintenance-reports/|$fixture/|g" "$ROOT/ops/bin/rpi5-maintenance-notify")"
+    run_notifier() (
+        stat() { printf '%s\n' '0:644'; }
+        python3() { cat; }
+        MONITOR_UNIT=wrong.service MONITOR_SERVICE_RESULT=failure MONITOR_INVOCATION_ID=wrong
+        eval 'set -- "$1"; '"$notifier"
+    )
+    output="$(run_notifier "weekly-report-$id")"
+    [[ "$output" == 'SYNTHETIC EXACT REPORT'* ]]
+    if run_notifier weekly-report-invalid >/dev/null 2>&1; then exit 1; fi
+    if run_notifier weekly-report-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa >/dev/null 2>&1; then exit 1; fi
+    ln -s "$fixture/$id.txt" "$fixture/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.txt"
+    if run_notifier weekly-report-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb >/dev/null 2>&1; then exit 1; fi
+)
 grep -Fq 'MONITOR_INVOCATION_ID' "$ROOT/ops/bin/rpi5-maintenance-notify"
 grep -Fq '/run/rpi5-maintenance-reports/' "$ROOT/ops/bin/rpi5-maintenance-notify"
 grep -Fq 'stat -c' "$ROOT/ops/bin/rpi5-maintenance-notify"

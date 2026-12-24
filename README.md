@@ -4,9 +4,9 @@ Small, auditable updater and monitor for one Raspberry Pi 5.
 
 ```text
 Sun 02:20  rpi5-update.timer  -> APT -> Docker/DNS ready -> main Compose
-                              -> bounded cleanup -> monitor -> reboot if needed
+                              -> bounded cleanup -> monitor -> Telegram report -> reboot if needed
 Daily 09:00 rpi5-monitor.timer -> host/main Compose checks
-OnSuccess/OnFailure -> isolated Telegram notification
+Explicit success / OnFailure -> isolated Telegram notification
 ```
 
 Active runtime: `ops/bin/rpi5-update`, `rpi5-monitor`,

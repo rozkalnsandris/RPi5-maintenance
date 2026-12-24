@@ -159,7 +159,7 @@ write_weekly_report() {
     reboot_status='NAV vajadzīgs'
     if [[ -e /run/reboot-required ]]; then
         if [[ "$REBOOT_POLICY" == if-needed ]]; then
-            reboot_status='PIEPRASĪTS (pēcreboot pārbaude nav veikta)'
+            reboot_status='PLĀNOTS (pēcreboot pārbaude nav veikta)'
         else
             reboot_status='VAJADZĪGS (politika never)'
         fi
@@ -200,6 +200,16 @@ write_weekly_report() {
     chmod 0644 "$tmp"
     mv -f -- "$tmp" "$dir/$run_id.txt"
     log 'Sanitized Telegram weekly report ready'
+}
+
+# Wait for the credential-isolated oneshot to finish before reboot can
+# stop it. A Telegram outage remains independent of maintenance success.
+send_weekly_report() {
+    if systemctl start "rpi5-maintenance-notify@weekly-report-${INVOCATION_ID}.service"; then
+        log 'Weekly Telegram notification completed'
+    else
+        log 'WARN: weekly Telegram notification failed; no retry'
+    fi
 }
 
 phase='preflight'
@@ -277,6 +287,7 @@ phase='monitor'
 
 phase='report'
 write_weekly_report
+send_weekly_report
 
 phase='reboot'
 if [[ -e /run/reboot-required ]]; then
